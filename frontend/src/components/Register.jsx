@@ -36,9 +36,9 @@ function Register() {
   return (
     <div className="auth-container">
       <div className="auth-card">
-        <div className="auth-logo">🔍</div>
-        <h2>Lost &amp; Found</h2>
-        <h3>Create your account</h3>
+        <div className="auth-logo">CR</div>
+        <h2>Campus Recovery Hub</h2>
+        <h3>Create your access account</h3>
 
         {error ? <p className="error-msg">{error}</p> : null}
         {success ? <p className="success-msg">{success}</p> : null}
@@ -68,7 +68,7 @@ function Register() {
             required
           />
           <button type="submit" disabled={loading}>
-            {loading ? "Creating Account..." : "Register"}
+            {loading ? "Creating account..." : "Register"}
           </button>
         </form>
 

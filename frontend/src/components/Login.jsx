@@ -34,9 +34,9 @@ function Login() {
   return (
     <div className="auth-container">
       <div className="auth-card">
-        <div className="auth-logo">🔍</div>
-        <h2>Lost &amp; Found</h2>
-        <h3>Welcome back</h3>
+        <div className="auth-logo">CR</div>
+        <h2>Campus Recovery Hub</h2>
+        <h3>Sign in to continue</h3>
 
         {error ? <p className="error-msg">{error}</p> : null}
 

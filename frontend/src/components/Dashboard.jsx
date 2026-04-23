@@ -38,8 +38,6 @@ function parseToken(token) {
 function Dashboard() {
   const [items, setItems] = useState([]);
   const [search, setSearch] = useState("");
-  const [userName, setUserName] = useState("");
-  const [currentUserId, setCurrentUserId] = useState("");
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
   const [editItem, setEditItem] = useState(null);
@@ -50,6 +48,9 @@ function Dashboard() {
 
   const navigate = useNavigate();
   const token = localStorage.getItem("token");
+  const tokenPayload = token ? parseToken(token) : null;
+  const userName = tokenPayload?.name || "User";
+  const currentUserId = tokenPayload?.id || "";
   const headers = { Authorization: `Bearer ${token}` };
 
   const handleAuthFailure = () => {
@@ -77,16 +78,31 @@ function Dashboard() {
       return;
     }
 
-    const payload = parseToken(token);
-    if (!payload?.id) {
-      handleAuthFailure();
+    if (!tokenPayload?.id) {
+      localStorage.removeItem("token");
+      navigate("/login", { replace: true });
       return;
     }
 
-    setUserName(payload.name || "User");
-    setCurrentUserId(payload.id);
-    fetchItems();
-  }, []);
+    const loadItems = async () => {
+      try {
+        const response = await axios.get(`${API}/api/items`, {
+          headers: { Authorization: `Bearer ${token}` },
+        });
+        setItems(response.data);
+      } catch (requestError) {
+        setError(requestError.response?.data?.error || "Unable to load items");
+        if (requestError.response?.status === 401) {
+          localStorage.removeItem("token");
+          navigate("/login", { replace: true });
+        }
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    loadItems();
+  }, [navigate, token, tokenPayload?.id]);
 
   const handleChange = (event) => {
     setForm({ ...form, [event.target.name]: event.target.value });
@@ -100,7 +116,7 @@ function Dashboard() {
 
     try {
       await axios.post(`${API}/api/items`, form, { headers });
-      setSuccess("Item reported successfully.");
+      setSuccess("Alert published successfully.");
       setForm(emptyForm);
       setActiveTab("all");
       await fetchItems();
@@ -122,7 +138,7 @@ function Dashboard() {
 
     try {
       await axios.delete(`${API}/api/items/${id}`, { headers });
-      setSuccess("Item deleted successfully.");
+      setSuccess("Entry removed successfully.");
       await fetchItems();
       setTimeout(() => setSuccess(""), 2500);
     } catch (requestError) {
@@ -149,7 +165,7 @@ function Dashboard() {
         { headers }
       );
 
-      setSuccess("Item updated successfully.");
+      setSuccess("Entry updated successfully.");
       setEditItem(null);
       await fetchItems();
       setTimeout(() => setSuccess(""), 2500);
@@ -190,7 +206,7 @@ function Dashboard() {
   return (
     <div className="dashboard">
       <nav className="navbar">
-        <div className="nav-brand">🔍 Lost &amp; Found</div>
+        <div className="nav-brand">Campus Recovery Hub</div>
         <div className="nav-right">
           <span className="nav-user">Hi, {userName}</span>
           <button className="logout-btn" onClick={logout}>
@@ -202,33 +218,33 @@ function Dashboard() {
       <div className="dash-body">
         <div className="hero-strip">
           <div>
-            <p className="eyebrow">Campus item tracker</p>
-            <h1>Manage lost and found reports in one place.</h1>
+            <p className="eyebrow">Student support console</p>
+            <h1>Track missing belongings and verified pickup updates.</h1>
           </div>
           <p className="hero-copy">
-            Add a new report, search existing items, and update only the reports you own.
+            Post fresh alerts, review recent activity, and manage only the entries you own.
           </p>
         </div>
 
         <div className="stats-row">
           <div className="stat-card total">
-            <span className="stat-icon">📋</span>
+            <span className="stat-icon">TR</span>
             <div>
-              <p>Total Items</p>
+              <p>Total Records</p>
               <h2>{items.length}</h2>
             </div>
           </div>
           <div className="stat-card lost">
-            <span className="stat-icon">❌</span>
+            <span className="stat-icon">LS</span>
             <div>
-              <p>Lost Items</p>
+              <p>Lost Reports</p>
               <h2>{items.filter((item) => item.type === "Lost").length}</h2>
             </div>
           </div>
           <div className="stat-card found">
-            <span className="stat-icon">✅</span>
+            <span className="stat-icon">FD</span>
             <div>
-              <p>Found Items</p>
+              <p>Found Reports</p>
               <h2>{items.filter((item) => item.type === "Found").length}</h2>
             </div>
           </div>
@@ -238,7 +254,7 @@ function Dashboard() {
         {success ? <p className="success-msg">{success}</p> : null}
 
         <div className="card">
-          <h3>Report Item</h3>
+          <h3>Create New Alert</h3>
           <form onSubmit={handleAdd} className="add-form">
             <input
               name="itemName"
@@ -274,14 +290,14 @@ function Dashboard() {
               required
             />
             <button type="submit" disabled={saving}>
-              {saving ? "Saving..." : "Report Item"}
+              {saving ? "Saving..." : "Publish Alert"}
             </button>
           </form>
         </div>
 
         <div className="search-bar">
           <input
-            placeholder="Search items by name"
+            placeholder="Search by item name"
             value={search}
             onChange={(event) => setSearch(event.target.value)}
             onKeyDown={(event) => {
@@ -316,14 +332,14 @@ function Dashboard() {
 
         <div className="card">
           <div className="card-header">
-            <h3>Items</h3>
-            <span className="item-count">{filteredItems.length} reports</span>
+            <h3>Activity Feed</h3>
+            <span className="item-count">{filteredItems.length} active entries</span>
           </div>
 
           {loading ? <p className="empty-msg">Loading items...</p> : null}
 
           {!loading && filteredItems.length === 0 ? (
-            <p className="empty-msg">No items found.</p>
+            <p className="empty-msg">No matching entries found.</p>
           ) : null}
 
           {!loading &&
@@ -362,7 +378,7 @@ function Dashboard() {
                         </button>
                       </div>
                     ) : (
-                      <span className="owner-badge">Public report</span>
+                      <span className="owner-badge">Shared entry</span>
                     )}
                   </div>
 
@@ -381,7 +397,7 @@ function Dashboard() {
         {editItem ? (
           <div className="modal-overlay">
             <div className="modal">
-              <h3>Edit Item</h3>
+              <h3>Edit Entry</h3>
               <form onSubmit={handleEditSubmit}>
                 <input
                   value={editItem.itemName}
